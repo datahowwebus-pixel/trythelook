@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #f3f2ee;
+    color: #141414;
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f3f2ee;
+    color: #141414;
+  }
+}
+
+/* Studio seamless cyclorama backdrop */
+.studio-cyclorama {
+  background:
+    radial-gradient(ellipse 75% 42% at 50% 80%, rgba(223, 220, 212, 0.72) 0%, rgba(243, 242, 238, 0) 70%),
+    linear-gradient(180deg, #f5f4f0 0%, #f3f2ee 58%, #eae8e1 100%);
+}
+
+/* Seamless edge blending for studio model photography */
+.model-blend-mask {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.95) 8%,
+    #000 15%,
+    #000 94%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.95) 8%,
+    #000 15%,
+    #000 94%,
+    transparent 100%
+  );
+}
+
+/* Hide scrollbars cleanly where custom scrolling is used */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

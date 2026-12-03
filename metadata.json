@@ -1,0 +1,6 @@
+{
+  "name": "Try the Look — Interactive Streetwear Lookbook",
+  "description": "Interactive 3D editorial lookbook and curated outfit shopping experience featuring full-body studio looks and instant bundle checkout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
