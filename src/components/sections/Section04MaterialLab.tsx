@@ -1,10 +1,14 @@
-import React, { useRef, useState } from 'react';
-import { motion, useMotionValueEvent, useScroll, useTransform } from 'motion/react';
+import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Check, Plus } from 'lucide-react';
 import { EDITORIAL_LOOKS, EditorialLook, LookProduct } from '../../data/looks';
 import { ProductThumbnail } from '../ProductThumbnail';
 
+export const SECTION_04_STEPS = 5;
+
 interface Section04MaterialLabProps {
+  activeStep: number;
+  onSelectStep: (step: number) => void;
   onAddSingleItem: (look: EditorialLook, product: LookProduct, size: string) => void;
 }
 
@@ -16,9 +20,9 @@ const MATERIALS = [
     origin: 'Portugal · Ring-Spun Organic Cotton',
     summary:
       'Dense double-faced loopback jersey brushed twice internally for structure without stiffness.',
-    zoom: 1.08,
-    panX: '-4%',
-    panY: '8%',
+    lensImage: '/src/assets/images/editorial_fabric_macro_1796319891441.jpg',
+    zoom: 1.12,
+    rotate: 0,
     breathability: 78,
     abrasion: 92,
     thermal: 88,
@@ -32,9 +36,9 @@ const MATERIALS = [
     origin: 'Biella, Italy · Extra-Fine Virgin Wool',
     summary:
       'High-twist merino yarn knitted in deep vertical channels that recover shape after every wear.',
-    zoom: 1.24,
-    panX: '0%',
-    panY: '0%',
+    lensImage: '/src/assets/images/products/prod_rust_knit.jpg',
+    zoom: 1.45,
+    rotate: 12,
     breathability: 84,
     abrasion: 80,
     thermal: 95,
@@ -48,9 +52,9 @@ const MATERIALS = [
     origin: 'Fukui, Japan · Micro-Grid Nylon',
     summary:
       'Cross-hatched ripstop weave blocks wind and light rain while weighing under 140 grams per square meter.',
-    zoom: 1.38,
-    panX: '8%',
-    panY: '-6%',
+    lensImage: '/src/assets/images/products/prod_navy_track_jacket.jpg',
+    zoom: 1.5,
+    rotate: -10,
     breathability: 90,
     abrasion: 96,
     thermal: 64,
@@ -64,9 +68,9 @@ const MATERIALS = [
     origin: 'Performance Lab · Mapped Nylon Knit',
     summary:
       'Zero-chafe tubular construction with zoned ventilation panels across spine and chest.',
-    zoom: 1.28,
-    panX: '-6%',
-    panY: '-4%',
+    lensImage: '/src/assets/images/products/prod_charcoal_compression_tee.jpg',
+    zoom: 1.42,
+    rotate: 8,
     breathability: 97,
     abrasion: 86,
     thermal: 55,
@@ -80,9 +84,9 @@ const MATERIALS = [
     origin: 'Okayama, Japan · Enzyme-Washed Twill',
     summary:
       'Heavy workwear twill stone-tumbled for an immediate broken-in handfeel and sharp creases.',
-    zoom: 1.18,
-    panX: '5%',
-    panY: '5%',
+    lensImage: '/src/assets/images/products/prod_olive_overshirt.jpg',
+    zoom: 1.48,
+    rotate: -8,
     breathability: 72,
     abrasion: 98,
     thermal: 82,
@@ -92,115 +96,92 @@ const MATERIALS = [
 ];
 
 export const Section04MaterialLab: React.FC<Section04MaterialLabProps> = ({
+  activeStep,
+  onSelectStep,
   onAddSingleItem,
 }) => {
-  const outerRef = useRef<HTMLDivElement | null>(null);
-  const [activeIdx, setActiveIdx] = useState(0);
   const [addedId, setAddedId] = useState<string | null>(null);
-
-  const { scrollYProgress } = useScroll({
-    target: outerRef,
-    offset: ['start start', 'end end'],
-  });
-
-  useMotionValueEvent(scrollYProgress, 'change', (v) => {
-    const next = Math.min(MATERIALS.length - 1, Math.floor(v * MATERIALS.length * 0.99));
-    if (next !== activeIdx && next >= 0) {
-      setActiveIdx(next);
-    }
-  });
-
-  const lensRotate = useTransform(scrollYProgress, [0, 1], [-8, 12]);
-  const current = MATERIALS[activeIdx];
-
-  const jumpTo = (idx: number) => {
-    setActiveIdx(idx);
-    const el = outerRef.current;
-    if (!el) return;
-    const top = window.scrollY + el.getBoundingClientRect().top;
-    const span = Math.max(1, el.offsetHeight - window.innerHeight);
-    window.scrollTo({ top: top + (idx / (MATERIALS.length - 1)) * span, behavior: 'smooth' });
-  };
+  const safeStep = Math.max(0, Math.min(MATERIALS.length - 1, activeStep));
+  const current = MATERIALS[safeStep];
 
   return (
     <section
       id="section-04"
-      ref={outerRef}
-      className="relative min-h-[320vh] bg-[#FAF9F7] px-5 sm:px-8 lg:px-14"
+      className="flex min-h-full w-full flex-col justify-between gap-5 overflow-x-hidden bg-[#FAF9F7] px-5 py-6 sm:px-8 lg:h-full lg:gap-0 lg:overflow-hidden lg:px-14 lg:py-9"
     >
-      <div className="sticky top-0 mx-auto flex min-h-screen max-w-6xl flex-col justify-between py-10">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E6E4DF] pb-4">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-[11px] tracking-[0.12em] text-[#7A7A75]">04</span>
-            <span className="h-3 w-px bg-[#141414]/20" aria-hidden="true" />
-            <h2 className="text-[14px] font-medium text-[#141414]">Material Architecture</h2>
-          </div>
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 border-b border-[#E6E4DF] pb-4">
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-[11px] tracking-[0.12em] text-[#7A7A75]">04</span>
+          <span className="h-3 w-px bg-[#141414]/20" aria-hidden="true" />
+          <h2 className="text-[14px] font-medium text-[#141414]">Material Architecture</h2>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {MATERIALS.map((mat, idx) => (
-              <button
-                key={mat.id}
-                type="button"
-                onClick={() => jumpTo(idx)}
-                className={`rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors cursor-pointer ${
-                  idx === activeIdx
-                    ? 'bg-[#141414] text-white'
-                    : 'bg-[#EFEEEA] text-[#5C5C58] hover:text-[#141414]'
-                }`}
-              >
-                {mat.code}
-              </button>
-            ))}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {MATERIALS.map((mat, idx) => (
+            <button
+              key={mat.id}
+              type="button"
+              onClick={() => onSelectStep(idx)}
+              className={`rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors cursor-pointer ${
+                idx === safeStep
+                  ? 'bg-[#141414] text-white'
+                  : 'bg-[#EFEEEA] text-[#5C5C58] hover:text-[#141414]'
+              }`}
+            >
+              {mat.code}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Center Microscope Lens & Live Performance Gauges */}
+      <div className="mx-auto my-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 py-4 lg:grid-cols-12">
+        <div className="flex items-center justify-center lg:col-span-6">
+          <div className="relative flex h-[290px] w-[290px] items-center justify-center overflow-hidden rounded-full border border-[#DCDAD2] bg-[#EAE8E1] shadow-inner sm:h-[380px] sm:w-[380px]">
+            <AnimatePresence mode="wait">
+              <motion.img
+                key={current.id}
+                src={current.lensImage}
+                alt={current.name}
+                referrerPolicy="no-referrer"
+                initial={{ opacity: 0, scale: 1.0, rotate: current.rotate - 16 }}
+                animate={{ opacity: 1, scale: current.zoom, rotate: current.rotate }}
+                exit={{ opacity: 0, scale: 1.65, rotate: current.rotate + 16 }}
+                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                className="h-full w-full object-cover"
+              />
+            </AnimatePresence>
+            <motion.div
+              animate={{ rotate: safeStep * 45 }}
+              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+              className="pointer-events-none absolute inset-5 rounded-full border border-dashed border-white/60"
+            />
+            <div className="pointer-events-none absolute bottom-6 rounded-full bg-[#141414]/85 px-3.5 py-1 font-mono text-[10.5px] tracking-[0.08em] text-white backdrop-blur-sm">
+              {current.code} · {Math.round(current.zoom * 100)}% MACRO
+            </div>
           </div>
         </div>
 
-        {/* Center Microscope Lens & Live Performance Gauges */}
-        <div className="my-auto grid grid-cols-1 items-center gap-10 py-6 lg:grid-cols-12">
-          {/* Macro Textile Zoom Lens */}
-          <div className="flex items-center justify-center lg:col-span-6">
-            <div className="relative flex h-[320px] w-[320px] items-center justify-center overflow-hidden rounded-full border border-[#DCDAD2] bg-[#EAE8E1] shadow-inner sm:h-[400px] sm:w-[400px]">
-              <motion.img
-                src="/src/assets/images/editorial_fabric_macro_1796319891441.jpg"
-                alt={current.name}
-                referrerPolicy="no-referrer"
-                animate={{
-                  scale: current.zoom,
-                  x: current.panX,
-                  y: current.panY,
-                }}
-                style={{ rotate: lensRotate }}
-                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                className="h-full w-full object-cover"
-              />
-              {/* Precision Crosshair Reticle */}
-              <div className="pointer-events-none absolute inset-6 rounded-full border border-white/45" />
-              <div className="pointer-events-none absolute bottom-6 rounded-full bg-[#141414]/80 px-3.5 py-1 font-mono text-[10.5px] tracking-[0.08em] text-white backdrop-blur-sm">
-                {current.code} · {Math.round(current.zoom * 100)}% MACRO
-              </div>
-            </div>
-          </div>
-
-          {/* Right Spec Sheet & Performance Bars */}
-          <div className="lg:col-span-6">
+        <div className="lg:col-span-6">
+          <AnimatePresence mode="wait">
             <motion.div
               key={current.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
             >
               <p className="text-[11px] font-medium tracking-[0.08em] uppercase text-[#7A7A75]">
                 {current.origin}
               </p>
-              <h3 className="mt-1.5 text-[clamp(1.7rem,2.8vw,2.45rem)] font-medium tracking-[-0.03em] text-[#141414]">
+              <h3 className="mt-1.5 text-[clamp(1.65rem,2.8vw,2.4rem)] font-medium tracking-[-0.03em] text-[#141414]">
                 {current.name}
               </h3>
-              <p className="mt-3 text-[14.5px] leading-relaxed text-[#5C5C58] max-w-lg">
+              <p className="mt-2.5 text-[14.5px] leading-relaxed text-[#5C5C58] max-w-lg">
                 {current.summary}
               </p>
 
-              {/* 3 Animated Performance Meters */}
-              <div className="mt-6 space-y-3.5 max-w-md">
+              <div className="mt-5 space-y-3 max-w-md">
                 {[
                   { label: 'Breathability', val: current.breathability },
                   { label: 'Abrasion Grade', val: current.abrasion },
@@ -213,7 +194,7 @@ export const Section04MaterialLab: React.FC<Section04MaterialLabProps> = ({
                         {metric.val} / 100
                       </span>
                     </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E6E4DF]">
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#E6E4DF]">
                       <motion.div
                         initial={{ width: 0 }}
                         animate={{ width: `${metric.val}%` }}
@@ -225,8 +206,7 @@ export const Section04MaterialLab: React.FC<Section04MaterialLabProps> = ({
                 ))}
               </div>
 
-              {/* Paired Product Quick Add */}
-              <div className="mt-7 flex items-center gap-4 rounded-xl border border-[#E4E2DC] bg-white p-3.5 max-w-md">
+              <div className="mt-6 flex items-center gap-4 rounded-xl border border-[#E4E2DC] bg-white p-3.5 max-w-md">
                 <ProductThumbnail
                   imageUrl={current.productRef.imageUrl}
                   alt={current.productRef.name}
@@ -269,13 +249,17 @@ export const Section04MaterialLab: React.FC<Section04MaterialLabProps> = ({
                 </button>
               </div>
             </motion.div>
-          </div>
+          </AnimatePresence>
         </div>
+      </div>
 
-        <div className="flex items-center justify-between text-[11px] font-mono text-[#8A8A84]">
-          <span>SCROLL TO INSPECT 5 MILL TEXTILES</span>
-          <span>0{activeIdx + 1} / 05</span>
-        </div>
+      <div className="mx-auto flex w-full max-w-6xl justify-between text-[11px] font-mono text-[#8A8A84]">
+        <span>
+          {safeStep < MATERIALS.length - 1
+            ? `SCROLL TO INSPECT ${MATERIALS[safeStep + 1].code}`
+            : 'SCROLL ONCE MORE FOR SECTION 05'}
+        </span>
+        <span>0{safeStep + 1} / 05</span>
       </div>
     </section>
   );

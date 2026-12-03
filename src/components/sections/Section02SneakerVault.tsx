@@ -1,15 +1,13 @@
-import React, { useRef, useState } from 'react';
-import {
-  motion,
-  useMotionValueEvent,
-  useScroll,
-  useSpring,
-  useTransform,
-} from 'motion/react';
+import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check, Plus } from 'lucide-react';
 import { EDITORIAL_LOOKS, EditorialLook, LookProduct } from '../../data/looks';
 
+export const SECTION_02_STEPS = 6;
+
 interface Section02SneakerVaultProps {
+  activeStep: number;
+  onSelectStep: (step: number) => void;
   onAddSingleItem: (look: EditorialLook, product: LookProduct, size: string) => void;
 }
 
@@ -24,6 +22,7 @@ interface FootwearDrop {
   upper: string;
   image: string;
   isDarkStudio: boolean;
+  glow: string;
   lookRef: EditorialLook;
   productRef: LookProduct;
 }
@@ -40,6 +39,7 @@ const FOOTWEAR_DROPS: FootwearDrop[] = [
     upper: 'Pigskin Suede & Open Mesh',
     image: '/src/assets/images/editorial_sneaker_pedestal_1796319891400.jpg',
     isDarkStudio: true,
+    glow: 'rgba(215, 212, 200, 0.16)',
     lookRef: EDITORIAL_LOOKS[0],
     productRef: EDITORIAL_LOOKS[0].items[2],
   },
@@ -54,6 +54,7 @@ const FOOTWEAR_DROPS: FootwearDrop[] = [
     upper: 'Ballistic Mesh & Carbon Clip',
     image: '/src/assets/images/editorial_trainer_dark_1796319891795.jpg',
     isDarkStudio: true,
+    glow: 'rgba(130, 165, 210, 0.16)',
     lookRef: EDITORIAL_LOOKS[5],
     productRef: EDITORIAL_LOOKS[5].items[2],
   },
@@ -68,6 +69,7 @@ const FOOTWEAR_DROPS: FootwearDrop[] = [
     upper: 'Breathable Engineered Mesh',
     image: '/src/assets/images/products/prod_running_shoe.jpg',
     isDarkStudio: false,
+    glow: 'rgba(180, 195, 205, 0.18)',
     lookRef: EDITORIAL_LOOKS[3],
     productRef: EDITORIAL_LOOKS[3].items[2],
   },
@@ -82,6 +84,7 @@ const FOOTWEAR_DROPS: FootwearDrop[] = [
     upper: 'Full-Grain Nappa Calfskin',
     image: '/src/assets/images/products/prod_white_court_sneaker.jpg',
     isDarkStudio: false,
+    glow: 'rgba(240, 236, 224, 0.2)',
     lookRef: EDITORIAL_LOOKS[2],
     productRef: EDITORIAL_LOOKS[2].items[2],
   },
@@ -96,6 +99,7 @@ const FOOTWEAR_DROPS: FootwearDrop[] = [
     upper: 'Brushed Nubuck & Leather',
     image: '/src/assets/images/products/prod_retro_grey_sneaker.jpg',
     isDarkStudio: false,
+    glow: 'rgba(195, 195, 190, 0.18)',
     lookRef: EDITORIAL_LOOKS[4],
     productRef: EDITORIAL_LOOKS[4].items[1],
   },
@@ -110,55 +114,26 @@ const FOOTWEAR_DROPS: FootwearDrop[] = [
     upper: 'Creel Jacquard Engineered Knit',
     image: '/src/assets/images/products/prod_white_court_sneaker.jpg',
     isDarkStudio: false,
+    glow: 'rgba(170, 210, 195, 0.18)',
     lookRef: EDITORIAL_LOOKS[7],
     productRef: EDITORIAL_LOOKS[7].items[2],
   },
 ];
 
 export const Section02SneakerVault: React.FC<Section02SneakerVaultProps> = ({
+  activeStep,
+  onSelectStep,
   onAddSingleItem,
 }) => {
-  const outerRef = useRef<HTMLDivElement | null>(null);
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [continuousPos, setContinuousPos] = useState(0);
   const [selectedSize, setSelectedSize] = useState('US 10');
   const [added, setAdded] = useState(false);
 
   const total = FOOTWEAR_DROPS.length;
-  const activeShoe = FOOTWEAR_DROPS[activeIdx];
-
-  const { scrollYProgress } = useScroll({
-    target: outerRef,
-    offset: ['start start', 'end end'],
-  });
-
-  const smoothScroll = useSpring(scrollYProgress, {
-    stiffness: 140,
-    damping: 26,
-    mass: 0.3,
-  });
-
-  const mappedPos = useTransform(smoothScroll, [0, 1], [0, total - 1]);
-
-  useMotionValueEvent(mappedPos, 'change', (pos) => {
-    setContinuousPos(pos);
-    const nearest = Math.max(0, Math.min(total - 1, Math.round(pos)));
-    if (nearest !== activeIdx) {
-      setActiveIdx(nearest);
-    }
-  });
-
-  const jumpTo = (idx: number) => {
-    const wrapped = ((idx % total) + total) % total;
-    const el = outerRef.current;
-    if (!el) return;
-    const top = window.scrollY + el.getBoundingClientRect().top;
-    const span = Math.max(1, el.offsetHeight - window.innerHeight);
-    window.scrollTo({ top: top + (wrapped / (total - 1)) * span, behavior: 'smooth' });
-  };
+  const safeStep = Math.max(0, Math.min(total - 1, activeStep));
+  const activeShoe = FOOTWEAR_DROPS[safeStep];
 
   const getDelta = (idx: number) => {
-    let d = ((idx - continuousPos) % total + total) % total;
+    let d = ((idx - safeStep) % total + total) % total;
     if (d > total / 2) d -= total;
     return d;
   };
@@ -166,112 +141,112 @@ export const Section02SneakerVault: React.FC<Section02SneakerVaultProps> = ({
   return (
     <section
       id="section-02"
-      ref={outerRef}
-      className="relative min-h-[340vh] bg-[#111110] text-[#F5F4F0]"
+      className="relative flex min-h-full w-full flex-col justify-between gap-5 overflow-x-hidden bg-[#111110] px-5 py-6 text-[#F5F4F0] sm:px-8 lg:h-full lg:gap-0 lg:overflow-hidden lg:px-14 lg:py-9"
     >
-      <div className="sticky top-0 flex min-h-screen flex-col justify-between overflow-hidden px-5 py-8 sm:px-8 lg:px-14 lg:py-10">
-        {/* Subtle overhead radial studio spotlight */}
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-[520px] opacity-60"
-          style={{
-            background:
-              'radial-gradient(ellipse 60% 55% at 50% 25%, rgba(255,255,255,0.09) 0%, rgba(17,17,16,0) 75%)',
-          }}
-        />
+      {/* Dynamic spotlight color per scroll step */}
+      <motion.div
+        animate={{
+          background: `radial-gradient(ellipse 62% 55% at 50% 35%, ${activeShoe.glow} 0%, rgba(17,17,16,0) 75%)`,
+        }}
+        transition={{ duration: 0.5 }}
+        className="pointer-events-none absolute inset-0"
+      />
 
-        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between">
-          {/* Header */}
-          <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/10 pb-4">
-            <div>
-              <div className="flex items-center gap-3 text-[#9B9A94]">
-                <span className="font-mono text-[11px] tracking-[0.12em]">02</span>
-                <span className="h-3 w-px bg-white/20" aria-hidden="true" />
-                <span className="text-[12px] tracking-[0.06em] uppercase">Footwear Archive</span>
-              </div>
-              <h2 className="mt-1.5 text-[clamp(1.75rem,3vw,2.65rem)] font-medium tracking-[-0.035em] text-white">
-                The Sneaker Vault
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => jumpTo(activeIdx - 1)}
-                aria-label="Previous sneaker"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/80 transition-colors hover:border-white hover:bg-white hover:text-[#111110] cursor-pointer"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
-              <span className="font-mono text-[12px] text-white/60 tabular-nums px-2">
-                <strong className="text-white">0{activeIdx + 1}</strong> / 0{total}
-              </span>
-              <button
-                type="button"
-                onClick={() => jumpTo(activeIdx + 1)}
-                aria-label="Next sneaker"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/80 transition-colors hover:border-white hover:bg-white hover:text-[#111110] cursor-pointer"
-              >
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Continuous 3D Curved Perspective Arc Stage */}
-          <div className="relative my-auto flex h-[280px] items-center justify-center sm:h-[340px]">
-            {FOOTWEAR_DROPS.map((shoe, idx) => {
-              const d = getDelta(idx);
-              const absD = Math.abs(d);
-              const isFocused = absD < 0.25;
-              const visible = absD <= 2.35;
-              const scale = Math.max(0.6, 1.12 - absD * 0.22);
-              const opacity = !visible ? 0 : Math.max(0.24, 1 - absD * 0.34);
-              const blurPx = absD < 0.15 ? 0 : Math.min(3.2, (absD - 0.15) * 1.4);
-
-              return (
-                <button
-                  key={shoe.id}
-                  type="button"
-                  onClick={() => jumpTo(idx)}
-                  style={{
-                    transform: `translate3d(${d * 245}px, ${absD * 32}px, 0) scale(${scale}) rotate(${d * 10}deg)`,
-                    opacity,
-                    filter: blurPx > 0.1 ? `blur(${blurPx.toFixed(2)}px)` : 'none',
-                    zIndex: Math.round(30 - absD * 5),
-                    pointerEvents: visible ? 'auto' : 'none',
-                    willChange: 'transform, opacity, filter',
-                  }}
-                  className="absolute flex w-[260px] flex-col items-center outline-none cursor-pointer sm:w-[330px]"
-                >
-                  <div
-                    className={`relative flex h-[200px] w-full items-center justify-center overflow-hidden rounded-2xl border transition-colors sm:h-[235px] ${
-                      isFocused
-                        ? 'border-white/25 bg-[#1B1B19] shadow-[0_30px_80px_rgba(0,0,0,0.65)]'
-                        : 'border-white/10 bg-[#171715]'
-                    }`}
-                  >
-                    <img
-                      src={shoe.image}
-                      alt={shoe.model}
-                      referrerPolicy="no-referrer"
-                      className={`h-full w-full transition-transform duration-300 ${
-                        shoe.isDarkStudio
-                          ? 'object-cover'
-                          : 'object-contain bg-[#EFEEEA] p-5'
-                      } ${isFocused ? 'scale-105' : 'scale-95'}`}
-                    />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Bottom 6-Step Selector + Live Technical Specs */}
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between">
+        {/* Header */}
+        <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/10 pb-4">
           <div>
+            <div className="flex items-center gap-3 text-[#9B9A94]">
+              <span className="font-mono text-[11px] tracking-[0.12em]">02</span>
+              <span className="h-3 w-px bg-white/20" aria-hidden="true" />
+              <span className="text-[12px] tracking-[0.06em] uppercase">Footwear Archive</span>
+            </div>
+            <h2 className="mt-1.5 text-[clamp(1.75rem,3vw,2.65rem)] font-medium tracking-[-0.035em] text-white">
+              The Sneaker Vault
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onSelectStep((safeStep - 1 + total) % total)}
+              aria-label="Previous sneaker"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/80 transition-colors hover:border-white hover:bg-white hover:text-[#111110] cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <span className="font-mono text-[12px] text-white/60 tabular-nums px-2">
+              <strong className="text-white">0{safeStep + 1}</strong> / 0{total}
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelectStep((safeStep + 1) % total)}
+              aria-label="Next sneaker"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/80 transition-colors hover:border-white hover:bg-white hover:text-[#111110] cursor-pointer"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* 3D Curved Perspective Arc */}
+        <div className="relative my-auto flex h-[260px] items-center justify-center sm:h-[320px]">
+          {FOOTWEAR_DROPS.map((shoe, idx) => {
+            const d = getDelta(idx);
+            const absD = Math.abs(d);
+            const isFocused = d === 0;
+            const visible = absD <= 2;
+
+            return (
+              <motion.button
+                key={shoe.id}
+                type="button"
+                onClick={() => onSelectStep(idx)}
+                animate={{
+                  x: d * 245,
+                  y: absD * 34,
+                  scale: isFocused ? 1.14 : Math.max(0.62, 0.88 - absD * 0.14),
+                  rotate: d * 11,
+                  opacity: !visible ? 0 : isFocused ? 1 : Math.max(0.28, 0.72 - absD * 0.22),
+                  filter: isFocused ? 'blur(0px)' : `blur(${Math.min(3, absD * 1.4)}px)`,
+                }}
+                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                style={{
+                  zIndex: 30 - absD * 5,
+                  pointerEvents: visible ? 'auto' : 'none',
+                }}
+                className="absolute flex w-[250px] flex-col items-center outline-none cursor-pointer sm:w-[320px]"
+              >
+                <div
+                  className={`relative flex h-[190px] w-full items-center justify-center overflow-hidden rounded-2xl border transition-colors sm:h-[225px] ${
+                    isFocused
+                      ? 'border-white/30 bg-[#1B1B19] shadow-[0_30px_80px_rgba(0,0,0,0.7)]'
+                      : 'border-white/10 bg-[#171715]'
+                  }`}
+                >
+                  <img
+                    src={shoe.image}
+                    alt={shoe.model}
+                    referrerPolicy="no-referrer"
+                    className={`h-full w-full transition-transform duration-500 ${
+                      shoe.isDarkStudio ? 'object-cover' : 'object-contain bg-[#EFEEEA] p-5'
+                    } ${isFocused ? 'scale-105' : 'scale-95'}`}
+                  />
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+
+        {/* Spec Strip & 6 Step Pills */}
+        <div>
+          <AnimatePresence mode="wait">
             <motion.div
               key={activeShoe.id}
-              initial={{ opacity: 0.5, y: 6 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
               className="grid grid-cols-1 items-center gap-5 rounded-2xl border border-white/10 bg-[#181816] p-5 lg:grid-cols-12"
             >
               <div className="lg:col-span-5">
@@ -317,10 +292,10 @@ export const Section02SneakerVault: React.FC<Section02SneakerVaultProps> = ({
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10.5px] uppercase tracking-[0.08em] text-[#8E8E88]">Upper</p>
-                  <p className="mt-1 text-[12px] text-white/90 leading-snug">
-                    {activeShoe.upper}
+                  <p className="text-[10.5px] uppercase tracking-[0.08em] text-[#8E8E88]">
+                    Upper
                   </p>
+                  <p className="mt-1 text-[12px] text-white/90 leading-snug">{activeShoe.upper}</p>
                 </div>
               </div>
 
@@ -342,23 +317,23 @@ export const Section02SneakerVault: React.FC<Section02SneakerVaultProps> = ({
                 </button>
               </div>
             </motion.div>
+          </AnimatePresence>
 
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-              {FOOTWEAR_DROPS.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => jumpTo(idx)}
-                  className={`rounded-md px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                    idx === activeIdx
-                      ? 'bg-white text-[#111110]'
-                      : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  0{idx + 1}. {s.model.split(' ')[0]}
-                </button>
-              ))}
-            </div>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
+            {FOOTWEAR_DROPS.map((s, idx) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => onSelectStep(idx)}
+                className={`rounded-md px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                  idx === safeStep
+                    ? 'bg-white text-[#111110]'
+                    : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                0{idx + 1}. {s.model.split(' ')[0]}
+              </button>
+            ))}
           </div>
         </div>
       </div>
